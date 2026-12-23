@@ -3,6 +3,7 @@
 **Measure Today. Reduce Tomorrow. Live Sustainably.**
 
 EcoTrack is a full-stack personal carbon footprint monitoring and sustainability recommendation platform built with **React**, **TypeScript**, **Tailwind CSS**, **Recharts**, **Express**, **Firebase Authentication & Cloud Firestore**, and **Google Gemini AI**.
+ Project URL: https://ecotrack-6312.ai.studio/
 
 ---
 
