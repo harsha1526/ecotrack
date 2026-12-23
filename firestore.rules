@@ -1,0 +1,340 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidDateString(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 240));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.country is string && data.country.size() <= 80
+        && data.city is string && data.city.size() <= 80
+        && data.householdSize is int && data.householdSize >= 1 && data.householdSize <= 20
+        && data.dietPreference in ['Vegetarian', 'Vegan', 'Non-vegetarian', 'Mixed']
+        && data.transportationPreference is string && data.transportationPreference.size() <= 60
+        && data.emissionRegion in ['GLOBAL', 'US', 'UK', 'EU', 'IN']
+        && data.onboarded is bool
+        && (!('avgDailyTravelKm' in data) || (data.avgDailyTravelKm is number && data.avgDailyTravelKm >= 0 && data.avgDailyTravelKm <= 2000))
+        && (!('monthlyElectricityKwh' in data) || (data.monthlyElectricityKwh is number && data.monthlyElectricityKwh >= 0 && data.monthlyElectricityKwh <= 50000))
+        && (!('sustainabilityGoals' in data) || isValidBoundedStringList(data.sustainabilityGoals, 8))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data, activityId) {
+      return data.activityId is string
+        && data.activityId == activityId
+        && isValidId(data.activityId)
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.category in ['transportation', 'food', 'energy']
+        && data.activityType is string && data.activityType.size() >= 1 && data.activityType.size() <= 80
+        && data.description is string && data.description.size() <= 240
+        && data.quantity is number && data.quantity > 0 && data.quantity <= 1000000
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 32
+        && (!('passengers' in data) || (data.passengers is int && data.passengers >= 1 && data.passengers <= 200))
+        && (!('fuelType' in data) || (data.fuelType is string && data.fuelType.size() <= 40))
+        && (!('mealType' in data) || (data.mealType is string && data.mealType.size() <= 40))
+        && data.emissionFactor is number && data.emissionFactor >= 0 && data.emissionFactor <= 1000
+        && data.emissionSource is string && data.emissionSource.size() <= 120
+        && data.calculationMethod in ['factor', 'carbon_interface']
+        && data.co2Emission is number && data.co2Emission >= 0 && data.co2Emission <= 1000000
+        && isValidDateString(data.date)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCarbonBudget(data, budgetId) {
+      return data.budgetId is string
+        && data.budgetId == budgetId
+        && isValidId(data.budgetId)
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.dailyBudget is number && data.dailyBudget > 0 && data.dailyBudget <= 5000
+        && data.weeklyBudget is number && data.weeklyBudget > 0 && data.weeklyBudget <= 35000
+        && data.monthlyBudget is number && data.monthlyBudget > 0 && data.monthlyBudget <= 150000
+        && data.reductionTarget is number && data.reductionTarget >= 0 && data.reductionTarget <= 90
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRecommendation(data, recId) {
+      return data.recommendationId is string
+        && data.recommendationId == recId
+        && isValidId(data.recommendationId)
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 800
+        && data.impactEstimate is string && data.impactEstimate.size() <= 100
+        && data.difficulty in ['Easy', 'Moderate', 'Challenging']
+        && data.category in ['transportation', 'food', 'energy', 'general']
+        && isValidBoundedStringList(data.actionSteps, 8)
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAchievement(data, achId) {
+      return data.achievementId is string
+        && data.achievementId == achId
+        && isValidId(data.achievementId)
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.achievementType is string && data.achievementType.size() >= 1 && data.achievementType.size() <= 80
+        && data.progress is number && data.progress >= 0 && data.progress <= 100
+        && data.unlocked is bool
+        && (!('unlockedAt' in data) || (data.unlockedAt is string && data.unlockedAt.size() <= 40))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data, reportId) {
+      return data.reportId is string
+        && data.reportId == reportId
+        && isValidId(data.reportId)
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.reportType in ['daily', 'weekly', 'monthly', 'category']
+        && isValidDateString(data.dateRangeStart)
+        && isValidDateString(data.dateRangeEnd)
+        && data.totalEmissions is number && data.totalEmissions >= 0 && data.totalEmissions <= 10000000
+        && data.transportationEmissions is number && data.transportationEmissions >= 0 && data.transportationEmissions <= 10000000
+        && data.foodEmissions is number && data.foodEmissions >= 0 && data.foodEmissions <= 10000000
+        && data.energyEmissions is number && data.energyEmissions >= 0 && data.energyEmissions <= 10000000
+        && data.budgetTarget is number && data.budgetTarget >= 0 && data.budgetTarget <= 10000000
+        && data.summary is string && data.summary.size() <= 1200
+        && data.generatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && incoming().keys().hasAll([
+          'uid', 'fullName', 'email', 'country', 'city', 'householdSize',
+          'dietPreference', 'transportationPreference', 'emissionRegion',
+          'onboarded', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'uid', 'fullName', 'email', 'country', 'city', 'householdSize',
+          'dietPreference', 'transportationPreference', 'avgDailyTravelKm',
+          'monthlyElectricityKwh', 'emissionRegion', 'sustainabilityGoals',
+          'onboarded', 'createdAt', 'updatedAt'
+        ])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'country', 'city', 'householdSize', 'dietPreference',
+          'transportationPreference', 'avgDailyTravelKm', 'monthlyElectricityKwh',
+          'emissionRegion', 'sustainabilityGoals', 'onboarded', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    match /activities/{activityId} {
+      allow get: if isSignedIn() && isValidId(activityId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(activityId)
+        && incoming().keys().hasAll([
+          'activityId', 'userId', 'category', 'activityType', 'description',
+          'quantity', 'unit', 'emissionFactor', 'emissionSource',
+          'calculationMethod', 'co2Emission', 'date', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'activityId', 'userId', 'category', 'activityType', 'description',
+          'quantity', 'unit', 'passengers', 'fuelType', 'mealType',
+          'emissionFactor', 'emissionSource', 'calculationMethod',
+          'co2Emission', 'date', 'createdAt', 'updatedAt'
+        ])
+        && isValidActivity(incoming(), activityId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(activityId)
+        && existing().userId == request.auth.uid
+        && isValidActivity(incoming(), activityId)
+        && incoming().activityId == existing().activityId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'activityType', 'description', 'quantity', 'unit',
+          'passengers', 'fuelType', 'mealType', 'emissionFactor',
+          'emissionSource', 'calculationMethod', 'co2Emission', 'date', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(activityId) && existing().userId == request.auth.uid;
+    }
+
+    match /carbon_budgets/{budgetId} {
+      allow get: if isSignedIn() && isValidId(budgetId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(budgetId)
+        && incoming().keys().hasAll([
+          'budgetId', 'userId', 'dailyBudget', 'weeklyBudget',
+          'monthlyBudget', 'reductionTarget', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'budgetId', 'userId', 'dailyBudget', 'weeklyBudget',
+          'monthlyBudget', 'reductionTarget', 'createdAt', 'updatedAt'
+        ])
+        && isValidCarbonBudget(incoming(), budgetId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(budgetId)
+        && existing().userId == request.auth.uid
+        && isValidCarbonBudget(incoming(), budgetId)
+        && incoming().budgetId == existing().budgetId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'dailyBudget', 'weeklyBudget', 'monthlyBudget', 'reductionTarget', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(budgetId) && existing().userId == request.auth.uid;
+    }
+
+    match /recommendations/{recommendationId} {
+      allow get: if isSignedIn() && isValidId(recommendationId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(recommendationId)
+        && incoming().keys().hasAll([
+          'recommendationId', 'userId', 'title', 'description',
+          'impactEstimate', 'difficulty', 'category', 'actionSteps',
+          'completed', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'recommendationId', 'userId', 'title', 'description',
+          'impactEstimate', 'difficulty', 'category', 'actionSteps',
+          'completed', 'createdAt', 'updatedAt'
+        ])
+        && isValidRecommendation(incoming(), recommendationId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(recommendationId)
+        && existing().userId == request.auth.uid
+        && isValidRecommendation(incoming(), recommendationId)
+        && incoming().recommendationId == existing().recommendationId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(recommendationId) && existing().userId == request.auth.uid;
+    }
+
+    match /achievements/{achievementId} {
+      allow get: if isSignedIn() && isValidId(achievementId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(achievementId)
+        && incoming().keys().hasAll([
+          'achievementId', 'userId', 'achievementType',
+          'progress', 'unlocked', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'achievementId', 'userId', 'achievementType',
+          'progress', 'unlocked', 'unlockedAt', 'updatedAt'
+        ])
+        && isValidAchievement(incoming(), achievementId)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(achievementId)
+        && existing().userId == request.auth.uid
+        && isValidAchievement(incoming(), achievementId)
+        && incoming().achievementId == existing().achievementId
+        && incoming().userId == existing().userId
+        && incoming().achievementType == existing().achievementType
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'progress', 'unlocked', 'unlockedAt', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(achievementId) && existing().userId == request.auth.uid;
+    }
+
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(reportId)
+        && incoming().keys().hasAll([
+          'reportId', 'userId', 'reportType', 'dateRangeStart',
+          'dateRangeEnd', 'totalEmissions', 'transportationEmissions',
+          'foodEmissions', 'energyEmissions', 'budgetTarget',
+          'summary', 'generatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'reportId', 'userId', 'reportType', 'dateRangeStart',
+          'dateRangeEnd', 'totalEmissions', 'transportationEmissions',
+          'foodEmissions', 'energyEmissions', 'budgetTarget',
+          'summary', 'generatedAt'
+        ])
+        && isValidReport(incoming(), reportId)
+        && incoming().generatedAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(reportId) && existing().userId == request.auth.uid;
+    }
+  }
+}

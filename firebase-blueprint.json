@@ -1,0 +1,441 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private user account and sustainability onboarding preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "householdSize": {
+          "type": "integer",
+          "description": "Number of people in household (1-20)"
+        },
+        "dietPreference": {
+          "type": "string",
+          "enum": ["Vegetarian", "Vegan", "Non-vegetarian", "Mixed"]
+        },
+        "transportationPreference": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "avgDailyTravelKm": {
+          "type": "number"
+        },
+        "monthlyElectricityKwh": {
+          "type": "number"
+        },
+        "emissionRegion": {
+          "type": "string",
+          "enum": ["GLOBAL", "US", "UK", "EU", "IN"]
+        },
+        "sustainabilityGoals": {
+          "type": "array"
+        },
+        "onboarded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "country",
+        "city",
+        "householdSize",
+        "dietPreference",
+        "transportationPreference",
+        "emissionRegion",
+        "onboarded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Activity": {
+      "title": "Carbon Activity",
+      "description": "A logged transportation, food consumption, or household energy activity.",
+      "type": "object",
+      "properties": {
+        "activityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["transportation", "food", "energy"]
+        },
+        "activityType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "passengers": {
+          "type": "integer"
+        },
+        "fuelType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "mealType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "emissionFactor": {
+          "type": "number"
+        },
+        "emissionSource": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "calculationMethod": {
+          "type": "string",
+          "enum": ["factor", "carbon_interface"]
+        },
+        "co2Emission": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "activityId",
+        "userId",
+        "category",
+        "activityType",
+        "description",
+        "quantity",
+        "unit",
+        "emissionFactor",
+        "emissionSource",
+        "calculationMethod",
+        "co2Emission",
+        "date",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CarbonBudget": {
+      "title": "Carbon Budget",
+      "description": "Personalized daily, weekly, and monthly carbon emission budgets.",
+      "type": "object",
+      "properties": {
+        "budgetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dailyBudget": {
+          "type": "number"
+        },
+        "weeklyBudget": {
+          "type": "number"
+        },
+        "monthlyBudget": {
+          "type": "number"
+        },
+        "reductionTarget": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "budgetId",
+        "userId",
+        "dailyBudget",
+        "weeklyBudget",
+        "monthlyBudget",
+        "reductionTarget",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Recommendation": {
+      "title": "Sustainability Recommendation",
+      "description": "AI-generated personalized sustainability recommendation saved for the user.",
+      "type": "object",
+      "properties": {
+        "recommendationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "impactEstimate": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Easy", "Moderate", "Challenging"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["transportation", "food", "energy", "general"]
+        },
+        "actionSteps": {
+          "type": "array"
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recommendationId",
+        "userId",
+        "title",
+        "description",
+        "impactEstimate",
+        "difficulty",
+        "category",
+        "actionSteps",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "User achievement progress and unlocked status.",
+      "type": "object",
+      "properties": {
+        "achievementId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "achievementType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "progress": {
+          "type": "number"
+        },
+        "unlocked": {
+          "type": "boolean"
+        },
+        "unlockedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "achievementId",
+        "userId",
+        "achievementType",
+        "progress",
+        "unlocked",
+        "updatedAt"
+      ]
+    },
+    "Report": {
+      "title": "Sustainability Report",
+      "description": "Immutable carbon footprint report snapshot generated for the user.",
+      "type": "object",
+      "properties": {
+        "reportId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reportType": {
+          "type": "string",
+          "enum": ["daily", "weekly", "monthly", "category"]
+        },
+        "dateRangeStart": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dateRangeEnd": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "totalEmissions": {
+          "type": "number"
+        },
+        "transportationEmissions": {
+          "type": "number"
+        },
+        "foodEmissions": {
+          "type": "number"
+        },
+        "energyEmissions": {
+          "type": "number"
+        },
+        "budgetTarget": {
+          "type": "number"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "reportId",
+        "userId",
+        "reportType",
+        "dateRangeStart",
+        "dateRangeEnd",
+        "totalEmissions",
+        "transportationEmissions",
+        "foodEmissions",
+        "energyEmissions",
+        "budgetTarget",
+        "summary",
+        "generatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and onboarding configuration, strictly accessible only by the owning user."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "User carbon emission activities across transportation, food, and household energy."
+    },
+    "/carbon_budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/CarbonBudget" },
+      "description": "Personalized daily, weekly, and monthly carbon budgets."
+    },
+    "/recommendations/{recommendationId}": {
+      "schema": { "$ref": "#/entities/Recommendation" },
+      "description": "AI-generated personalized sustainability recommendations saved by the user."
+    },
+    "/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/Achievement" },
+      "description": "User achievement badge progress records derived from logged activities."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Immutable generated sustainability report snapshots."
+    }
+  }
+}

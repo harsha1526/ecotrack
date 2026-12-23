@@ -1,0 +1,6 @@
+{
+  "name": "EcoTrack",
+  "description": "Measure Today. Reduce Tomorrow. Live Sustainably. AI-powered personal carbon footprint monitoring and sustainability recommendation platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
